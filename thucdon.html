@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xáo trộn thực đơn tuần</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#111827; --muted:#1f2937;
+      --text:#e5e7eb; --text-dim:#9ca3af;
+      --accent:#22d3ee; --accent-2:#a78bfa;
+      --good:#34d399; --warn:#f59e0b; --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; padding:0; background:linear-gradient(120deg, #0b1023, #101828);
+      color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, 'Helvetica Neue', Arial, "Apple Color Emoji","Segoe UI Emoji";}
+    .container{max-width:1200px; margin:40px auto; padding:0 16px}
+    .app-title{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+    .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%, var(--accent), var(--accent-2)); box-shadow:var(--shadow)}
+    h1{font-size:clamp(20px, 3.8vw, 34px); margin:0}
+    .subtitle{color:var(--text-dim); margin-top:6px}
+
+    .grid{display:grid; gap:16px; grid-template-columns: repeat(12, 1fr);}
+    .card{background:rgba(17,24,39,.8); border:1px solid rgba(148,163,184,.15); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card.pad{padding:16px}
+    .col-4{grid-column: span 4}
+    .col-8{grid-column: span 8}
+    .col-12{grid-column: span 12}
+    @media (max-width: 960px){ .col-4, .col-8 {grid-column: span 12} }
+
+    .section-title{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+    .section-title h2{font-size:18px; margin:0}
+    .muted{color:var(--text-dim)}
+
+    .input-row{display:flex; gap:8px; margin-top:10px}
+    input[type="text"]{
+      flex:1; border-radius:12px; padding:10px 12px; border:1px solid rgba(148,163,184,.2);
+      background:var(--muted); color:var(--text);
+    }
+    .checkbox{display:flex; align-items:center; gap:8px; margin-top:8px; color:var(--text-dim)}
+
+    button{
+      border:0; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#0b1023;
+      padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700; transition:transform .06s ease, filter .2s ease;
+    }
+    button.ghost{background:transparent; color:var(--text); border:1px solid rgba(148,163,184,.25)}
+    button.flat{background:var(--muted); color:var(--text)}
+    button:active{transform:translateY(1px)}
+
+    .pill{display:inline-flex; align-items:center; gap:8px; background:rgba(148,163,184,.14); color:var(--text);
+      padding:6px 10px; border-radius:999px; border:1px solid rgba(148,163,184,.18);}
+    .pill .egg{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 30% 30%, #fff, #ffd7a3)}
+    .list{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+    .tag{display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:999px; background:#0b1222; border:1px solid rgba(148,163,184,.2)}
+    .tag button{padding:4px 8px; border-radius:8px}
+    .tag .mini{font-size:12px; color:var(--text-dim)}
+
+    .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+    .toolbar .row{display:flex; align-items:center; gap:10px}
+
+    table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:var(--radius);}
+    th, td{padding:12px 10px; text-align:left; border-bottom:1px solid rgba(148,163,184,.12)}
+    thead th{background:rgba(148,163,184,.08); color:var(--text-dim); font-weight:600;}
+    tbody tr:hover{background:rgba(148,163,184,.06)}
+    .day{font-weight:700}
+    .badge{display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:rgba(34,211,238,.18); color:var(--accent)}
+    .warn{color:var(--warn)}
+    .good{color:var(--good)}
+
+    .footer{margin:18px 0 6px; color:var(--text-dim); font-size:13px}
+    .kbd{border:1px solid rgba(148,163,184,.3); padding:2px 6px; border-radius:6px; background:rgba(255,255,255,.03)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-title">
+      <div class="logo" aria-hidden="true">🍳</div>
+      <div>
+        <h1>Xáo trộn thực đơn tuần</h1>
+        <div class="subtitle">Tạo thực đơn từ <strong>Thứ 2</strong> đến <strong>Chủ nhật</strong> với ràng buộc: mỗi ngày <strong>3 món mặn</strong> (T3 & T5: không trứng; ngày khác: <em>chính xác 1 trứng</em>), <strong>1 món canh</strong>, <strong>1 món xào</strong>.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <div class="col-4 card pad" aria-labelledby="inputs-heading">
+        <div class="section-title"><h2 id="inputs-heading">Kho món (bạn tự điền)</h2><button class="ghost" id="btnReset">Xóa tất cả</button></div>
+
+        <div class="muted">Món mặn (đánh dấu nếu là <em>món trứng</em>)</div>
+        <div class="input-row">
+          <input id="inpMan" type="text" placeholder="Ví dụ: Trứng chiên hành" />
+          <button id="btnAddMan">Thêm</button>
+        </div>
+        <label class="checkbox"><input id="chkEgg" type="checkbox" /> Đây là <strong>món trứng</strong></label>
+        <div id="listMan" class="list" aria-live="polite"></div>
+
+        <hr style="border:0;border-top:1px solid rgba(148,163,184,.12); margin:16px 0" />
+
+        <div class="muted">Món canh</div>
+        <div class="input-row">
+          <input id="inpCanh" type="text" placeholder="Ví dụ: Canh chua cá" />
+          <button id="btnAddCanh">Thêm</button>
+        </div>
+        <div id="listCanh" class="list" aria-live="polite"></div>
+
+        <hr style="border:0;border-top:1px solid rgba(148,163,184,.12); margin:16px 0" />
+
+        <div class="muted">Món xào</div>
+        <div class="input-row">
+          <input id="inpXao" type="text" placeholder="Ví dụ: Rau muống xào tỏi" />
+          <button id="btnAddXao">Thêm</button>
+        </div>
+        <div id="listXao" class="list" aria-live="polite"></div>
+      </div>
+
+      <!-- Planner -->
+      <div class="col-8 card pad" aria-labelledby="planner-heading">
+        <div class="section-title">
+          <h2 id="planner-heading">Kế hoạch tuần</h2>
+          <div class="toolbar">
+            <div class="row checkbox"><input type="checkbox" id="chkNoRepeat" checked/> Tránh lặp <em>canh/xào</em> trong tuần (nếu đủ)</div>
+            <div class="row"><button class="flat" id="btnShuffle">Xáo trộn tuần</button><button class="ghost" id="btnClearPlan">Xóa kế hoạch</button></div>
+          </div>
+        </div>
+        <div id="status" class="muted" role="status" aria-live="polite"></div>
+
+        <div style="overflow:auto; margin-top:12px">
+          <table aria-describedby="planner-heading">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>3 món mặn <span class="badge">T3 & T5: 0 trứng; ngày khác: 1 trứng</span></th>
+                <th>Món canh</th>
+                <th>Món xào</th>
+              </tr>
+            </thead>
+            <tbody id="tblBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+          <button class="flat" id="btnCopy">Copy kế hoạch</button>
+          <button class="ghost" id="btnPrint">In / Lưu PDF</button>
+        </div>
+        <div class="footer">Mẹo: Nhấn <span class="kbd">Enter</span> để thêm món nhanh. Dữ liệu được lưu cục bộ bằng <strong>localStorage</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --------- Persistent Store ---------
+    const store = {
+      key: 'weekly-menu-v2',
+      data: { man: [], canh: [], xao: [], plan: {} },
+      load(){
+        try{
+          const raw = localStorage.getItem(this.key);
+          if(raw){ this.data = JSON.parse(raw) }
+        }catch(e){ console.warn('Load failed', e) }
+      },
+      save(){ localStorage.setItem(this.key, JSON.stringify(this.data)) },
+      reset(){ this.data = { man: [], canh: [], xao: [], plan: {} }; this.save() }
+    }
+
+    // Helpers
+    const $ = sel => document.querySelector(sel)
+    const days = ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật']
+    const uid = () => Math.random().toString(36).slice(2,9)
+    const shuffle = arr => arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
+    function toast(msg, type='info'){
+      const el = document.getElementById('status')
+      el.textContent = msg
+      el.className = type==='warn' ? 'muted warn' : type==='good' ? 'muted good' : 'muted'
+    }
+    function escapeHtml(str){ return (str||'').replace(/[&<>"]/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[s])) }
+
+    // Render lists
+    function renderLists(){
+      const listMan = $('#listMan'), listCanh = $('#listCanh'), listXao = $('#listXao')
+      listMan.innerHTML = ''; listCanh.innerHTML = ''; listXao.innerHTML = ''
+      store.data.man.forEach(item=>{
+        const tag = document.createElement('span')
+        tag.className = 'tag'
+        tag.innerHTML = `<span>${escapeHtml(item.name)}</span>${item.egg?'<span class="mini">🥚 trứng</span>':''} <button class="ghost" title="Xóa">✕</button>`
+        tag.querySelector('button').onclick = ()=>{ store.data.man = store.data.man.filter(x=>x.id!==item.id); store.save(); renderLists() }
+        listMan.appendChild(tag)
+      })
+      store.data.canh.forEach((name, idx)=>{
+        const tag = document.createElement('span')
+        tag.className = 'tag'
+        tag.innerHTML = `<span>${escapeHtml(name)}</span> <button class="ghost" title="Xóa">✕</button>`
+        tag.querySelector('button').onclick = ()=>{ store.data.canh.splice(idx,1); store.save(); renderLists() }
+        listCanh.appendChild(tag)
+      })
+      store.data.xao.forEach((name, idx)=>{
+        const tag = document.createElement('span')
+        tag.className = 'tag'
+        tag.innerHTML = `<span>${escapeHtml(name)}</span> <button class="ghost" title="Xóa">✕</button>`
+        tag.querySelector('button').onclick = ()=>{ store.data.xao.splice(idx,1); store.save(); renderLists() }
+        listXao.appendChild(tag)
+      })
+    }
+
+    // Render plan table
+    function renderPlan(){
+      const tbody = $('#tblBody'); tbody.innerHTML = ''
+      days.forEach((d,i)=>{
+        const plan = store.data.plan[i] || { man:[], canh:'', xao:'' }
+        const row = document.createElement('tr')
+        row.innerHTML = `
+          <td class="day">${d}</td>
+          <td>${plan.man.map(m=>`<span class="pill">${escapeHtml(m.name)}${m.egg?'<span class="egg"></span>':''}</span>`).join(' ')}</td>
+          <td>${plan.canh?`<span class="pill">${escapeHtml(plan.canh)}</span>`:''}</td>
+          <td>${plan.xao?`<span class="pill">${escapeHtml(plan.xao)}</span>`:''}</td>
+        `
+        tbody.appendChild(row)
+      })
+    }
+
+    // --------- NEW Shuffle logic with constraints ---------
+    function planWeek(){
+      const needEggDays = [0,2,4,5,6] // index of days needing exactly 1 egg: T2,T4,T6,T7,CN
+      const noEggDays   = [1,3]       // T3,T5: 0 egg
+
+      const eggs = store.data.man.filter(m=>m.egg)
+      const nonEggs = store.data.man.filter(m=>!m.egg)
+
+      // Pre-check counts for NO DUPLICATES across week
+      const needEgg = needEggDays.length            // 5
+      const needNon = 2*needEggDays.length + 3*noEggDays.length // 2*5 + 3*2 = 16
+
+      if(eggs.length < needEgg){
+        toast(`Cần ≥ ${needEgg} món trứng (hiện có ${eggs.length}).`, 'warn'); return
+      }
+      if(nonEggs.length < needNon){
+        toast(`Cần ≥ ${needNon} món mặn không trứng (hiện có ${nonEggs.length}).`, 'warn'); return
+      }
+      if(store.data.canh.length < 1){ toast('Cần ít nhất 1 món canh.', 'warn'); return }
+      if(store.data.xao.length  < 1){ toast('Cần ít nhất 1 món xào.', 'warn'); return }
+
+      // Always enforce no duplicate savory across the week
+      let eggPool = shuffle([...eggs])
+      let nonEggPool = shuffle([...nonEggs])
+
+      // For canh/xào: if checkbox checked and >=7 options, avoid repeat
+      const avoidRepeatCX = $('#chkNoRepeat').checked
+      let canhPool = avoidRepeatCX && store.data.canh.length>=7 ? shuffle([...store.data.canh]) : null
+      let xaoPool  = avoidRepeatCX && store.data.xao.length >=7 ? shuffle([...store.data.xao])  : null
+
+      const plan = {}
+      // Assign savory according to constraints
+      for(let i=0;i<7;i++){
+        const dayMan = []
+        if(noEggDays.includes(i)){
+          // pick 3 non-egg
+          dayMan.push(nonEggPool.pop(), nonEggPool.pop(), nonEggPool.pop())
+        }else{
+          // pick 1 egg + 2 non-egg
+          dayMan.push(eggPool.pop(), nonEggPool.pop(), nonEggPool.pop())
+        }
+        plan[i] = { man: dayMan, canh: '', xao: '' }
+      }
+
+      // Assign soups and stir-fries
+      let warnings = []
+      for(let i=0;i<7;i++){
+        if(canhPool){
+          plan[i].canh = canhPool.pop()
+          if(canhPool.length===0 && i<6){ warnings.push('món canh lặp'); canhPool = null }
+        }else{
+          plan[i].canh = store.data.canh[Math.floor(Math.random()*store.data.canh.length)]
+        }
+        if(xaoPool){
+          plan[i].xao = xaoPool.pop()
+          if(xaoPool.length===0 && i<6){ warnings.push('món xào lặp'); xaoPool = null }
+        }else{
+          plan[i].xao = store.data.xao[Math.floor(Math.random()*store.data.xao.length)]
+        }
+      }
+
+      store.data.plan = plan
+      store.save()
+      renderPlan()
+
+      if(warnings.length){
+        const uniq = Array.from(new Set(warnings))
+        toast('Đã xáo trộn. Lưu ý: ' + uniq.join(', ') + ' nếu kho chưa đủ.', 'warn')
+      }else{
+        toast('Đã xáo trộn tuần thành công ✔ (món mặn không lặp, ràng buộc trứng đã áp dụng)', 'good')
+      }
+    }
+
+    // Copy / Print
+    function copyPlan(){
+      const rows = days.map((d,i)=>{
+        const p = store.data.plan[i] || { man:[], canh:'', xao:'' }
+        const man = p.man.map(m=>m.name + (m.egg?' (trứng)':''))
+        return `${d}:\n  - Mặn: ${man.join(', ')}\n  - Canh: ${p.canh||''}\n  - Xào: ${p.xao||''}`
+      }).join('\n\n')
+      navigator.clipboard.writeText(rows).then(()=>toast('Đã copy kế hoạch tuần vào clipboard.','good'))
+    }
+    function printPlan(){ window.print() }
+
+    // Events
+    function addMan(){
+      const name = $('#inpMan').value.trim()
+      const egg = $('#chkEgg').checked
+      if(!name) return
+      store.data.man.push({ id: uid(), name, egg })
+      store.save(); $('#inpMan').value=''; $('#chkEgg').checked=false; renderLists()
+    }
+    function addCanh(){
+      const name = $('#inpCanh').value.trim()
+      if(!name) return
+      store.data.canh.push(name); store.save(); $('#inpCanh').value=''; renderLists()
+    }
+    function addXao(){
+      const name = $('#inpXao').value.trim()
+      if(!name) return
+      store.data.xao.push(name); store.save(); $('#inpXao').value=''; renderLists()
+    }
+    function clearPlan(){ store.data.plan = {}; store.save(); renderPlan(); toast('Đã xóa kế hoạch tuần.') }
+    function resetAll(){
+      if(confirm('Xóa toàn bộ kho món và kế hoạch?')){
+        store.reset(); renderLists(); renderPlan(); toast('Đã đặt lại dữ liệu. Hãy thêm món của bạn!')
+      }
+    }
+    function bindEnter(id, handler){
+      const el = document.getElementById(id)
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); handler() } })
+    }
+
+    // Init
+    function init(){
+      store.load();
+      // nạp danh sách của bạn nếu trống
+      if(store.data.man.length===0 && store.data.canh.length===0 && store.data.xao.length===0){
+        // --- Món mặn TRỨNG (đã thêm "Trứng hấp" để đủ 5) ---
+        const eggSav = ['Trứng chiên','Trứng luộc','Trứng opla','Trứng kho','Trứng hấp'];
+
+        // --- Món mặn KHÔNG TRỨNG ---
+        const nonSav = [
+          'Canh chua cá lóc','Thịt kho','Cá lăng kho','sườn kho','Cá điêu hồng chiên','Cá tra kho','Gà ram','Cá bống kho','Cá trê chiên',
+          'vịt kho gừng','Thịt xào mắm ruốc','Cá basa kho','Thịt kho tàu hủ','Canh chua cá tra','Sườn xào chua ngọt','Cá mắt lộ chiên',
+          'Lươn xào xả ớt','Tép rang','Cá mú chiên sả','Gà xào xả ớt','Cá rô kho sả','Cá lóc kho','Gà roti','Cá lóc chiên',
+          'Cá hường chiên','Cá rô kho','Cá ngừ kho'
+        ];
+
+        const demoMan = [
+          ...eggSav.map(n => [n, true]),
+          ...nonSav.map(n => [n, false])
+        ];
+
+        // --- Món CANH ---
+        const demoCanh = ['Canh chua','Canh rau','Canh đu đủ','Canh bắp cải','Canh súp','Canh bí đỏ','Canh khổ qua','Canh bí đao','Canh cải ngọt','Canh dưa leo'];
+
+        // --- Món XÀO ---
+        const demoXao  = ['Cải thìa xào','Mướp xào','Rau muống xào','Củ sắn xào','Bầu xào','Giá hẹ xào','Đậu đũa xào','Dưa leo xào','Su xào'];
+
+        store.data.man  = demoMan.map(([name,egg])=>({id:uid(), name, egg}));
+        store.data.canh = demoCanh;
+        store.data.xao  = demoXao;
+        store.save();
+        toast('Đã nạp danh sách món mặc định của bạn. Bạn có thể chỉnh sửa hoặc thêm món mới.');
+      }
+      renderLists(); renderPlan();
+
+      $('#btnAddMan').onclick = addMan
+      $('#btnAddCanh').onclick = addCanh
+      $('#btnAddXao').onclick = addXao
+      $('#btnShuffle').onclick = planWeek
+      $('#btnCopy').onclick = copyPlan
+      $('#btnPrint').onclick = printPlan
+      $('#btnClearPlan').onclick = clearPlan
+      $('#btnReset').onclick = resetAll
+
+      bindEnter('inpMan', addMan)
+      bindEnter('inpCanh', addCanh)
+      bindEnter('inpXao', addXao)
+    }
+    init()
+  </script>
+</body>
+</html>
